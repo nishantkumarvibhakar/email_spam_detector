@@ -12,8 +12,14 @@ let classifier;
 try {
   classifier = SpamClassifier.load(MODEL_PATH);
 } catch (err) {
-  console.error(`\n[Startup Error] ${err.message}\n`);
-  process.exit(1);
+  if (process.env.VERCEL && err.code === "MODEL_NOT_FOUND") {
+    const { buildModel } = require("./trainModel");
+    const { finalModel } = buildModel();
+    classifier = new SpamClassifier(finalModel);
+  } else {
+    console.error(`\n[Startup Error] ${err.message}\n`);
+    process.exit(1);
+  }
 }
 
 const app = express();
@@ -154,6 +160,10 @@ app.use((err, req, res, _next) => {
   );
 });
 
-app.listen(PORT, () => {
-  console.log(`SpamShield Email Spam Detector running at http://127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`SpamShield Email Spam Detector running at http://127.0.0.1:${PORT}`);
+  });
+}
+
+module.exports = app;

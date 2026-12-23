@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "train": "node trainModel.js",
+    "build": "node trainModel.js",
     "start": "node server.js",
     "dev": "node --watch server.js"
   },

@@ -40,8 +40,7 @@ function stratifiedSplit(dataset, testRatio = 0.2, seed = 42) {
   };
 }
 
-function main() {
-  const modelPath = path.join(__dirname, "model", "spam_model.json");
+function buildModel() {
   const { train, test } = stratifiedSplit(DATASET, 0.2, 42);
 
   // 1. Evaluate on a held-out 20% stratified test split.
@@ -65,6 +64,12 @@ function main() {
 
   // 2. Retrain on the full dataset so the served app uses all labeled examples.
   const finalModel = trainClassifier(DATASET, { metrics: savedMetrics });
+  return { finalModel, savedMetrics, train, test, metrics };
+}
+
+function main() {
+  const modelPath = path.join(__dirname, "model", "spam_model.json");
+  const { finalModel, savedMetrics, train, test, metrics } = buildModel();
   saveModel(finalModel, modelPath);
 
   console.log("Model trained successfully.");
@@ -80,4 +85,8 @@ function main() {
   );
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { buildModel };
