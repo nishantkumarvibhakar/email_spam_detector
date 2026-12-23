@@ -1,10 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
-  "buildCommand": "npm run train",
   "functions": {
     "server.js": {
-      "includeFiles": "{views/**,lib/**,model/**}"
+      "includeFiles": "{views/**,lib/**,public/**}"
     }
   }
 }
