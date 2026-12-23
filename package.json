@@ -1,0 +1,27 @@
+{
+  "name": "email-spam-detector",
+  "version": "2.0.0",
+  "description": "Email Spam Detector web app built with Node.js, Express, EJS, and a pure JavaScript TF-IDF + Logistic Regression classifier.",
+  "main": "server.js",
+  "scripts": {
+    "train": "node trainModel.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "spam-detector",
+    "nodejs",
+    "express",
+    "ejs",
+    "tfidf",
+    "logistic-regression"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  }
+}

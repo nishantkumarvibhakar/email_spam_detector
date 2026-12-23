@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script src="/js/theme.js"></script>
+  <title>SpamShield &mdash; Email Spam Detector</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>SpamShield</strong>
+          <span class="brand-sub">Email Security Analyzer</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          Model ready &middot; <%= modelMeta.vocabularySize.toLocaleString() %> features
+        </span>
+
+        <button id="theme-toggle" type="button" class="icon-btn" title="Toggle color theme">
+          <span class="theme-opt theme-opt-to-dark">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <span class="visually-hidden">Switch to dark theme</span>
+          </span>
+          <span class="theme-opt theme-opt-to-light">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <span class="visually-hidden">Switch to light theme</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Analyze suspicious emails in seconds</h1>
+        <p class="hero-copy">
+          Combine TF-IDF &amp; Logistic Regression classification with real-time security heuristics
+          for links, urgency language, currency lures, and formatting patterns.
+        </p>
+      </div>
+    </section>
+
+    <section class="kpi-strip" aria-label="Model performance overview">
+      <div class="kpi-card">
+        <span class="kpi-label">Test Accuracy</span>
+        <strong class="kpi-value"><%= modelMeta.metrics ? `${modelMeta.metrics.accuracy}%` : '—' %></strong>
+        <span class="kpi-note"><%= modelMeta.metrics ? `${modelMeta.metrics.testSize}-email holdout` : 'Not recorded' %></span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">F1 Score</span>
+        <strong class="kpi-value"><%= modelMeta.metrics ? `${modelMeta.metrics.f1}%` : '—' %></strong>
+        <span class="kpi-note"><%= modelMeta.metrics ? `Precision ${modelMeta.metrics.precision}% · Recall ${modelMeta.metrics.recall}%` : 'Balanced metric' %></span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Training Corpus</span>
+        <strong class="kpi-value"><%= modelMeta.sampleCount %></strong>
+        <span class="kpi-note"><%= modelMeta.vocabularySize.toLocaleString() %> TF-IDF features</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Scans This Browser</span>
+        <strong class="kpi-value" id="session-scan-count">0</strong>
+        <span class="kpi-note">Stored locally only</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <!-- Left panel: Input Composer -->
+      <section class="panel composer-panel" aria-labelledby="composer-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="composer-heading">Email Inspector</h2>
+            <p class="panel-subtitle">Paste an email subject and message body below.</p>
+          </div>
+          <span class="shortcut-hint" aria-hidden="true">Ctrl + Enter</span>
+        </div>
+
+        <form id="spam-form" action="/" method="POST" aria-labelledby="composer-heading">
+          <div class="field">
+            <label for="subject">Subject line <span class="optional-tag">(optional)</span></label>
+            <input
+              type="text"
+              id="subject"
+              name="subject"
+              value="<%= subject %>"
+              maxlength="<%= maxSubjectLength %>"
+              placeholder="e.g. URGENT: Claim your $1,000 gift card now"
+              autocomplete="off"
+              enterkeyhint="next"
+            >
+          </div>
+
+          <div class="field">
+            <label for="email">
+              Email message <span class="required-mark" aria-hidden="true">*</span>
+              <span class="visually-hidden">(required)</span>
+            </label>
+            <span id="email-hint" class="hint">
+              Enter between <%= minLength %> and <%= maxLength.toLocaleString() %> characters. Subject is weighted slightly higher when provided.
+            </span>
+            <textarea
+              id="email"
+              name="email"
+              rows="9"
+              minlength="<%= minLength %>"
+              maxlength="<%= maxLength %>"
+              placeholder="Paste the email body here..."
+              aria-describedby="email-hint"
+              aria-invalid="<%= error ? 'true' : 'false' %>"
+              data-error="email-error"
+              enterkeyhint="done"
+              required
+            ><%= email %></textarea>
+            <div id="email-error" class="error-msg"<% if (error) { %> data-server-error="true"<% } %>>
+              <span role="img" aria-label="Error">!</span>
+              <span class="error-text"><%= error || 'Please enter at least 3 non-space characters of email text.' %></span>
+            </div>
+            <div class="field-meta">
+              <span id="word-count" class="meta-text">0 words</span>
+              <span id="char-count" class="meta-text"><%= email.length.toLocaleString() %> / <%= maxLength.toLocaleString() %> chars</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="submit-btn" type="submit" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <span>Analyze Email</span>
+            </button>
+            <button id="clear-btn" type="button" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+
+        <div class="presets">
+          <span class="presets-label">Load sample email:</span>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn preset-spam" data-sample="phishing">Phishing Alert</button>
+            <button type="button" class="preset-btn preset-spam" data-sample="lottery">Prize / Lottery</button>
+            <button type="button" class="preset-btn preset-safe" data-sample="meeting">Work Meeting</button>
+            <button type="button" class="preset-btn preset-safe" data-sample="order">Order Update</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right panel: Analysis Report -->
+      <section class="panel report-panel" aria-labelledby="report-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="report-heading">Analysis Report</h2>
+            <p class="panel-subtitle">ML probability, risk indicators, and key features.</p>
+          </div>
+          <button id="copy-report-btn" type="button" class="btn btn-ghost btn-sm" hidden>Copy Report</button>
+        </div>
+
+        <div id="result-region" aria-live="polite" aria-atomic="true">
+          <% if (prediction) { %>
+            <div class="report-card <%= prediction.isSpam ? 'is-spam' : 'is-safe' %>">
+              <div class="verdict-top">
+                <div class="gauge" role="img" aria-label="Spam probability <%= prediction.spamPercent %> percent">
+                  <svg viewBox="0 0 110 110" width="108" height="108">
+                    <circle class="gauge-track" cx="55" cy="55" r="46" stroke-width="9" fill="none"/>
+                    <circle
+                      class="gauge-arc"
+                      cx="55"
+                      cy="55"
+                      r="46"
+                      stroke-width="9"
+                      fill="none"
+                      stroke-linecap="round"
+                      data-percent="<%= prediction.spamPercent %>"
+                    />
+                  </svg>
+                  <div class="gauge-center">
+                    <strong class="gauge-value"><%= prediction.spamPercent %>%</strong>
+                    <span class="gauge-caption">Spam risk</span>
+                  </div>
+                </div>
+
+                <div class="verdict-info">
+                  <div class="verdict-badges">
+                    <span class="verdict-tag"><%= prediction.result %></span>
+                    <span class="risk-pill risk-<%= prediction.riskLevel.key %>"><%= prediction.riskLevel.label %></span>
+                  </div>
+                  <h3 class="verdict-title"><%= prediction.verdictTitle %></h3>
+                  <p class="verdict-summary">
+                    Model confidence: <strong><%= prediction.confidence %>%</strong> &middot;
+                    <%= prediction.flaggedChecksCount %> of <%= prediction.riskChecks.length %> heuristic checks flagged.
+                  </p>
+                </div>
+              </div>
+
+              <div class="split-meter" aria-label="Classification score split">
+                <div class="split-labels">
+                  <span>Spam score: <strong><%= prediction.spamPercent %>%</strong></span>
+                  <span>Safe score: <strong><%= prediction.safePercent %>%</strong></span>
+                </div>
+                <div class="split-track">
+                  <div class="split-fill-spam" data-width="<%= prediction.spamPercent %>"></div>
+                </div>
+              </div>
+
+              <div class="report-block">
+                <h4 class="block-title">Security Checks</h4>
+                <ul class="checks-list">
+                  <% prediction.riskChecks.forEach((check) => { %>
+                    <li class="check-item <%= check.flagged ? 'flagged' : 'clean' %>">
+                      <span class="check-icon" aria-hidden="true"><%= check.flagged ? '!' : '✓' %></span>
+                      <span class="check-name"><%= check.label %></span>
+                      <span class="check-detail"><%= check.detail %></span>
+                    </li>
+                  <% }); %>
+                </ul>
+              </div>
+
+              <% if ((prediction.spamSignals && prediction.spamSignals.length) || (prediction.safeSignals && prediction.safeSignals.length)) { %>
+                <div class="report-block signals-grid">
+                  <% if (prediction.spamSignals && prediction.spamSignals.length) { %>
+                    <div>
+                      <h4 class="block-title signal-heading-spam">Risk Signals</h4>
+                      <ul class="signal-chips">
+                        <% prediction.spamSignals.forEach((s) => { %>
+                          <li class="chip chip-spam"><%= s.label %></li>
+                        <% }); %>
+                      </ul>
+                    </div>
+                  <% } %>
+                  <% if (prediction.safeSignals && prediction.safeSignals.length) { %>
+                    <div>
+                      <h4 class="block-title signal-heading-safe">Trust Signals</h4>
+                      <ul class="signal-chips">
+                        <% prediction.safeSignals.forEach((s) => { %>
+                          <li class="chip chip-safe"><%= s.label %></li>
+                        <% }); %>
+                      </ul>
+                    </div>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M12 8v4"/>
+                  <path d="M12 16h.01"/>
+                </svg>
+              </div>
+              <h3>Ready to analyze</h3>
+              <p>Paste an email on the left or pick a sample preset to inspect its spam probability, risk checks, and top contributing words.</p>
+              <ul class="empty-features">
+                <li>Detects phishing &amp; urgency cues</li>
+                <li>Flags suspicious links, amounts &amp; discounts</li>
+                <li>Explains key ML risk &amp; trust signals</li>
+              </ul>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    </div>
+
+    <!-- Recent Scans History -->
+    <section id="history-panel" class="panel history-panel" aria-labelledby="history-heading" hidden>
+      <div class="panel-header">
+        <div>
+          <h2 id="history-heading">Recent Scans</h2>
+          <p class="panel-subtitle">Click any previous scan to reload it. Saved privately in your browser.</p>
+        </div>
+        <button id="clear-history-btn" type="button" class="btn btn-ghost btn-sm">Clear History</button>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+
+    <footer class="footer">
+      <p>
+        <strong>Privacy:</strong> All analysis runs locally on your Node.js server.
+        Model trained on <%= modelMeta.sampleCount %> labeled demo emails &mdash; for production filtering, train on a larger corpus.
+      </p>
+      <p class="footer-stack">Node.js &middot; Express &middot; EJS &middot; TF-IDF + Logistic Regression</p>
+    </footer>
+  </main>
+
+  <div id="live-announcer" aria-live="polite" class="visually-hidden"></div>
+</body>
+</html>
