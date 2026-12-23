@@ -1,16 +1,10 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
   "buildCommand": "npm run train",
-  "outputDirectory": "public",
   "functions": {
-    "api/index.js": {
+    "server.js": {
       "includeFiles": "{views/**,lib/**,model/**}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index.js"
-    }
-  ]
+  }
 }
